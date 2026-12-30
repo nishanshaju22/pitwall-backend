@@ -1,9 +1,7 @@
 """A user's saved cars (the `vehicles` table)."""
 from datetime import datetime, timezone
 from uuid import UUID
-
 from fastapi import APIRouter, Depends, HTTPException
-
 from app import catalog
 from app.db import get_conn
 from app.schemas import VehicleCreate, VehicleUpdate

@@ -1,10 +1,3 @@
-"""Work out which vehicle a question is about, and prefer manuals for that vehicle.
-
-Soft matching, not a hard filter: manuals for the right make/model get a score
-bonus (and the closest year gets the biggest one), but a manual for a nearby
-year still ranks if it is the best we have. When the exact year isn't in the
-corpus the caller gets a notice to show the user.
-"""
 import json
 import re
 from dataclasses import dataclass
@@ -75,6 +68,15 @@ def parse_vehicle(question: str) -> dict:
                 make = mk
                 break
     return {"make": make, "model": model, "year": year}
+
+
+def vehicle_conflict(locked: dict, question: str) -> dict | None:
+    asked = parse_vehicle(question)
+    if asked["make"] and asked["make"] != locked["make"]:
+        return asked
+    if asked["model"] and asked["model"] != locked["model"]:
+        return asked
+    return None
 
 
 def rerank(hits: list[dict], vehicle: dict, w: RerankWeights = RerankWeights()) -> list[dict]:

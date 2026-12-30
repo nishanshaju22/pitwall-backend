@@ -5,6 +5,8 @@ import inngest.fast_api
 from fastapi import FastAPI
 from app.routers.catalog import router as catalog_router
 from app.routers.vehicles import router as vehicles_router
+from app.routers.chat import router as chat_router
+from app.routers.messages import router as messages_router
 from app.schemas import AskResponse, Citation, QuestionRequest, RAGUpsertResult
 from rag.ingest import ingest_pdf
 from rag.pipeline import PipelineConfig, answer_question
@@ -44,6 +46,9 @@ async def lifespan(app: FastAPI):
 app = FastAPI(title="pitwall-backend", lifespan=lifespan)
 app.include_router(catalog_router, prefix="/catalog", tags=["catalog"])
 app.include_router(vehicles_router, prefix="/vehicles", tags=["vehicles"])
+app.include_router(chat_router, prefix="/chat", tags=["chat"])
+app.include_router(messages_router, prefix="/chat", tags=["messages"])
+
 
 inngest.fast_api.serve(app, inngest_client, [rag_ingest_pdf])
 

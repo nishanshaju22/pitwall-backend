@@ -1,5 +1,6 @@
 from pydantic import BaseModel, Field
 from typing import Literal
+from uuid import UUID
 
 
 class Chunk(BaseModel):
@@ -80,3 +81,20 @@ class DetectResponse(BaseModel):
     model: str | None = None
     year: int | None = None
     found: bool   # true if a make or model was named
+
+
+class ChatVehicleUpdate(BaseModel):
+    vehicle_id: UUID
+    
+    
+class ChatUpdate(BaseModel):
+    title: str | None = Field(default=None, min_length=1, max_length=200)
+    summary: str | None = Field(default=None, min_length=1)
+    
+    
+class MessageCreate(BaseModel):
+    content: str = Field(min_length=1, max_length=4000)
+    # One-off car for this question, used only when the chat has no saved car. Nothing is saved.
+    make: str | None = None
+    model: str | None = None
+    year: int | None = None

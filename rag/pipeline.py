@@ -61,15 +61,15 @@ def retrieve(question: str, top_k: int = 10, vehicle: dict | None = None,
     pool = store.search(query_vec, pool_k, **kw)
     if vehicle.get("model"):
         pool += store.search(query_vec, pool_k, make=vehicle["make"], model=vehicle["model"], **kw)
+        
     unique = list({h["chunk_id"]: h for h in pool}.values())
     ranked = rerank(unique, vehicle, RerankWeights(pool_k=pool_k))
     if same_model_only and vehicle.get("model"):
-        # Other models' chunks only confuse the LLM (e.g. Black Series speed given for a plain GT).
-        # Any year of the right model is kept, so nearby years still answer with a notice.
         same = [h for h in ranked
                 if h.get("make") == vehicle["make"] and h.get("model") == vehicle["model"]]
         if same:
             ranked = same
+            
     return ranked[:top_k]
 
 

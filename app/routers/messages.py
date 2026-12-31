@@ -8,7 +8,7 @@ from app.db import get_conn
 from app.routers.vehicles import DEV_USER_ID
 from app.schemas import MessageCreate
 from rag.citations import number_citations
-from rag.pipeline import PipelineConfig, answer_question
+from rag.pipeline import HISTORY_MESSAGES, PipelineConfig, answer_question
 from rag.vehicle import vehicle_conflict
 
 router = APIRouter()
@@ -31,6 +31,12 @@ def send_message(chat_id: UUID, body: MessageCreate, user_id: str = DEV_USER_ID,
     is_first = conn.execute(
         "select not exists (select 1 from messages where chat_id = %s) as first",
         (chat_id,)).fetchone()["first"]
+
+    # The last few turns, so a follow-up can be rewritten into a self-contained search.
+    history = conn.execute(
+        """select role, content from messages where chat_id = %s
+           order by created_at desc, id desc limit %s""",
+        (chat_id, HISTORY_MESSAGES)).fetchall()[::-1]
 
     user_msg = conn.execute(
         """insert into messages (chat_id, role, content)
@@ -57,7 +63,7 @@ def send_message(chat_id: UUID, body: MessageCreate, user_id: str = DEV_USER_ID,
         return {"user_message": user_msg, "assistant_message": assistant_msg}
 
     try:
-        result = answer_question(body.content, PipelineConfig(), vehicle=vehicle)
+        result = answer_question(body.content, PipelineConfig(), vehicle=vehicle, history=history)
     except Exception:
         log.exception("answer_question failed for chat %s", chat_id)
         raise HTTPException(502, "could not generate an answer; your question was saved")
@@ -72,6 +78,9 @@ def send_message(chat_id: UUID, body: MessageCreate, user_id: str = DEV_USER_ID,
     )
     trace = {
         "vehicle": result["vehicle"],
+        "search_query": result["search_query"],
+        "standalone_question": result["standalone_question"],
+        "needs_history": result["needs_history"],
         "config": result["config"],
         "latency_ms": result["latency_ms"],
         "tokens": result["tokens"],
